@@ -1,0 +1,36 @@
+name: Shared E2E base
+
+on:
+  push:
+    paths:
+      - "kindle_e2e/**"
+      - "tests/test_kindle_e2e.py"
+      - "pyproject.toml"
+      - "justfile"
+      - ".github/workflows/e2e-base.yml"
+  pull_request:
+    paths:
+      - "kindle_e2e/**"
+      - "tests/test_kindle_e2e.py"
+      - "pyproject.toml"
+      - "justfile"
+      - ".github/workflows/e2e-base.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shared-base:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install shared base
+        run: python -m pip install -e .
+      - name: Shared E2E tests
+        run: python -m unittest discover -s tests -p 'test_kindle_e2e.py'
+      - name: CLI entry point
+        run: kindle-browser --help

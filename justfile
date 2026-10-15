@@ -15,6 +15,21 @@ domain := "kindle.qingshan.dev"
 default:
     @just --list
 
+# Run shared-base checks and all five app host E2E suites (no Kindle needed)
+e2e:
+    python3 -m unittest discover -s tests -p 'test_*.py'
+    python3 -m kindle_e2e test all
+
+# Connected-device release gate; restores the starting foreground and power setting.
+device-gate:
+    bin/kindle-browser smoke all
+    bin/kindle-browser interact all
+
+# Run host suites first, then require a connected Kindle for both live gates.
+release-gate:
+    just e2e
+    just device-gate
+
 # Create/refresh the local venv used to build repo/index.html (needs Python 3.11+ for tomllib)
 venv:
     #!/usr/bin/env bash

@@ -32,6 +32,11 @@ after its artifact URL is recorded in `repo/manifest.v2.json`.
 For anyone running the server-side pieces these apps talk to. Nothing here
 is installed on the Kindle.
 
+- **[Kindle E2E CLI](docs/kindle-e2e.md)** — shared device/page base and
+  `bin/kindle-browser` for all five Kindle apps, including kfin. Run
+  `just release-gate` on a development host with the connected Kindle before
+  sideloading an app release.
+
 - **[books](books/)** — static OPDS catalogs of AZW3s for ksync.
   `just books-opds --dir ~/books` turns a local directory into a catalog
   (optional `--convert`). `just books-readeck` turns unread
