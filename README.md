@@ -17,10 +17,10 @@ Each app now owns its own release package. Build it in that app's repository
 with `just package`, then install the resulting `.kpkg` with KPM. The app
 READMEs cover their on-device setup:
 
-- ksync (`~/code/ksync`) — OPDS catalogs and Kindle collections.
-- kpod (`~/code/kpod`) — OPML feeds and Bluetooth playback.
-- kmux (`~/code/kmux`) — remote tmux sessions.
-- tailscale (`~/code/tailscale`) — tailnet connectivity and SSH.
+- [ksync](https://github.com/qingshan/ksync) (`~/code/ksync`) — OPDS catalogs and Kindle collections.
+- [kpod](https://github.com/qingshan/kpod) (`~/code/kpod`) — OPML feeds and Bluetooth playback.
+- [kmux](https://github.com/qingshan/kmux) (`~/code/kmux`) — remote tmux sessions.
+- [tailscale](https://github.com/qingshan/tailscale) (`~/code/tailscale`) — tailnet connectivity and SSH.
 
 The public KPM catalog remains at
 `https://kindle.qingshan.dev/repo/manifest.v2.json`. Adding it in KPM does
