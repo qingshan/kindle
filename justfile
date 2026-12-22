@@ -1,9 +1,9 @@
-# Host-side OPDS tools and the published kpm repo in ./repo
+# Host-side OPDS tools, Kindle E2E gates, and the published kpm repo in ./repo
 #
 # Publish: GitHub Pages, on every push to main
 #   (.github/workflows/publish.yml → https://kindle.qingshan.dev/repo/).
 #
-# Requires: just, python3.11+ (tomllib, for a local repo/index.html).
+# Requires: just, python3 (3.11+ for `just build`).
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
@@ -20,12 +20,12 @@ e2e:
     python3 -m unittest discover -s tests -p 'test_*.py'
     python3 -m kindle_e2e test all
 
-# Connected-device release gate; restores the starting foreground and power setting.
+# Live checks on a connected Kindle; restores the foreground app and screen-saver setting
 device-gate:
     bin/kindle-browser smoke all
     bin/kindle-browser interact all
 
-# Run host suites first, then require a connected Kindle for both live gates.
+# Run e2e, then device-gate (needs a connected Kindle)
 release-gate:
     just e2e
     just device-gate
@@ -63,13 +63,14 @@ verify:
 
 readeck_base_url := "https://readeck.qingshan.dev"
 
-# Local directory → optional AZW3 convert → static OPDS (ksync catalog)
 # e.g. just books-opds --dir ~/books --convert
+# Local directory → optional AZW3 convert → static OPDS (ksync catalog)
 books-opds *args:
     python3 books/opds.py {{args}}
 
+# Archives synced articles in Readeck. Requires READECK_TOKEN.
+# e.g. just books-readeck --limit 10
 # Unread Readeck articles → one AZW3 each under books/out/Readeck → OPDS
-# Requires READECK_TOKEN. Extra args after `--`, e.g. just books-readeck -- --limit 10
 books-readeck *args:
     #!/usr/bin/env bash
     set -euo pipefail

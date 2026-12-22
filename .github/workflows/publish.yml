@@ -38,8 +38,7 @@ jobs:
         run: |
           mkdir -p _site/repo
           cp repo/manifest.v2.json repo/index.html _site/repo/
-          # Domain root shows the same catalog; packages stay under /repo/
-          # and artifact URLs point to each app's GitHub Release assets.
+          # Domain root shows the same catalog page.
           cp repo/index.html _site/index.html
           touch _site/.nojekyll
       - name: Upload artifact

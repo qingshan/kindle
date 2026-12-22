@@ -4,7 +4,8 @@
 Pipeline: Readeck REST API -> article HTML + images -> one AZW3 per article
 under <out>/Readeck/ -> books/opds.py so ksync can pull the catalog.
 
-Does not sideload to the Kindle. Publish <out> and add <out>/opds.xml in ksync.
+Does not sideload to the Kindle. Publish <out> and add its opds.xml URL in
+ksync. Needs a Readeck API token in READECK_TOKEN or --token.
 
 Usage:
     python3 books/readeck.py --base-url https://readeck.qingshan.dev
@@ -269,7 +270,8 @@ def main() -> None:
         for bm in pending:
             bookmark_id = bm["id"]
             title = bm.get("title") or "Untitled"
-            slug = slugify(title)
+            # Titles are not unique; the ID keeps same-title articles apart.
+            slug = f"{slugify(title)}_{bookmark_id}"
             azw3_path = section_dir / f"{slug}.azw3"
             log(f"- [{bookmark_id}] {title}")
             if azw3_path.exists() and not args.force:

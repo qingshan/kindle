@@ -3,7 +3,8 @@
 
 Every immediate sub-directory of --dir becomes an OPDS navigation section
 (a folder in the ksync mirror); files under it become acquisition entries.
-Files directly in --dir are listed on the root feed.
+Files directly in --dir are listed on the root feed. With --out, books are
+copied there and the feeds are written alongside them.
 
 Feeds use relative hrefs, so the tree works on any static web server. Add
 the root feed URL in the ksync WAF:

@@ -1,4 +1,4 @@
-"""Command line entry point for all five Kindle app E2E suites."""
+"""Command line entry point: run E2E suites and gates, or drive one app."""
 
 import argparse
 import json

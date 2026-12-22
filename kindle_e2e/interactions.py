@@ -1,4 +1,4 @@
-"""Reversible, physical-WAF interaction checks for each Kindle app."""
+"""Reversible, live interaction checks for each Kindle WAF."""
 
 import importlib.util
 import time

@@ -9,7 +9,7 @@ from .device import APPS, Device, wait_for
 class KindleFixture:
     """Restore power, foreground, and registered device changes on exit.
 
-    Call ``preserve_file`` before changing a temporary file. Other app-specific
+    Call ``preserve_file`` before changing a device file. Other app-specific
     cleanup can be registered with ``callback``. Callbacks run in reverse order,
     including when the test body raises.
     """
@@ -57,7 +57,10 @@ class KindleFixture:
         self._stack.callback(fn, *args, **kwargs)
 
     def preserve_file(self, path):
-        """Save an explicit remote file and restore its bytes and mode on exit."""
+        """Restore a device file's bytes, owner, and mode on exit.
+
+        A file that does not exist yet is removed on exit instead.
+        """
         if not path.startswith("/") or "\n" in path or "\r" in path:
             raise ValueError("preserve_file requires an absolute device path")
         quoted = shlex.quote(path)

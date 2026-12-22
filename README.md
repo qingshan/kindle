@@ -1,64 +1,77 @@
 # Qingshan's Kindle apps
 
-A [kpm](https://github.com/KindleModding/KPM) repository for a jailbroken Kindle,
-published at **https://kindle.qingshan.dev/repo/**, plus host-side OPDS catalog
-tools.
+Apps for a jailbroken Kindle: sync your books, play podcasts, use a remote
+terminal, and join your Tailscale network. Install them on the Kindle with
+[KPM](https://github.com/KindleModding/KPM), the Kindle package manager.
 
-Built and tested on a **Kindle Oasis 10th gen** (`kindlehf`, firmware 5.16.x
-“juno”) with KPM 0.2.x.
+| App | What it does | You also need |
+|---|---|---|
+| [**ksync**](https://github.com/qingshan/ksync) | Downloads books from OPDS catalogs into your Kindle Library, grouped into collections | An OPDS catalog URL ([make your own](#make-a-book-catalog-for-ksync)) |
+| [**kpod**](https://github.com/qingshan/kpod) | Plays podcasts over Bluetooth, with a transcript that follows along | A paired Bluetooth speaker or headphones, and an OPML file of your subscriptions |
+| [**kmux**](https://github.com/qingshan/kmux) | Shows and controls remote terminal sessions, such as tmux | A server running `kmux-proxy` |
+| [**tailscale**](https://github.com/qingshan/tailscale) | Connects the Kindle to your tailnet, with SSH access to the Kindle | A Tailscale account and auth key |
 
-Kindle app packages (`ksync`, `kpod`, `kmux`, `tailscale`) live in their own
-repositories. This tree holds the published kpm catalog and the host tools
-those apps talk to.
+Each app's page has a demo recorded on a real Kindle and a full setup guide.
 
-## Installing apps on the Kindle
+## Will it work on my Kindle?
 
-Each app now owns its own release package. Build it in that app's repository
-with `just package`, then install the resulting `.kpkg` with KPM. The app
-READMEs cover their on-device setup:
+You need a **jailbroken** Kindle with KPM installed and Wi-Fi. The packages are
+built for the `kindlehf` platform and tested only on a **Kindle Oasis 10th
+generation** with firmware 5.16.x and KPM 0.2.x. Other models are untested, and
+the screens are designed for the Oasis display.
 
-- [ksync](https://github.com/qingshan/ksync) (`~/code/ksync`) — OPDS catalogs and Kindle collections.
-- [kpod](https://github.com/qingshan/kpod) (`~/code/kpod`) — OPML feeds and Bluetooth playback.
-- [kmux](https://github.com/qingshan/kmux) (`~/code/kmux`) — remote tmux sessions.
-- [tailscale](https://github.com/qingshan/tailscale) (`~/code/tailscale`) — tailnet connectivity and SSH.
+## Install
 
-The public KPM catalog remains at
-`https://kindle.qingshan.dev/repo/manifest.v2.json`. Adding it in KPM does
-not install an app by itself. An app is installable from the catalog only
-after its artifact URL is recorded in `repo/manifest.v2.json`.
+1. In the Kindle's search bar, add this catalog. You only need to do this once:
 
-## Host tools
+   ```text
+   ;kpm add-repo https://kindle.qingshan.dev/repo/manifest.v2.json
+   ```
 
-For anyone running the server-side pieces these apps talk to. Nothing here
-is installed on the Kindle.
+2. Install an app by name: `ksync`, `kpod`, `kmux`, or `tailscale`.
 
-- **[Kindle E2E CLI](docs/kindle-e2e.md)** — shared device/page base and
-  `bin/kindle-browser` for all five Kindle apps, including kfin. Run
-  `just release-gate` on a development host with the connected Kindle before
-  sideloading an app release.
+   ```text
+   ;kpm install ksync
+   ```
 
-- **[books](books/)** — static OPDS catalogs of AZW3s for ksync.
-  `just books-opds --dir ~/books` turns a local directory into a catalog
-  (optional `--convert`). `just books-readeck` turns unread
-  [Readeck](https://readeck.org/) articles into AZW3s (needs `READECK_TOKEN`).
+3. Open the app from the Kindle Home screen and follow the setup guide on its
+   page, linked above.
 
-## Develop
+You can browse the current packages at
+[kindle.qingshan.dev/repo](https://kindle.qingshan.dev/repo/).
 
-The published KPM catalog is [`repo/`](repo/), following
-[kpm-repository-template](https://github.com/KindleModding/kpm-repository-template).
+## Make a book catalog for ksync
 
-The catalog is metadata only. Each `url` in `repo/manifest.v2.json` is the
-address KPM downloads, and this repository does not store `.kpkg` files.
-Push to `main` deploys GitHub Pages (custom domain `kindle.qingshan.dev`).
+If you don't have an OPDS catalog, you can build one on your computer from a
+folder of ebooks. You need Python 3.9+, [just](https://just.systems/), and
+[Calibre](https://calibre-ebook.com/) to convert formats such as EPUB.
 
 ```sh
-just books-opds --dir ~/books  # local dir → OPDS (optional --convert)
-just books-readeck             # unread Readeck → AZW3s + OPDS (needs READECK_TOKEN)
-just build                     # regenerate repo/index.html locally
-just verify                    # published manifest is reachable JSON
+git clone https://github.com/qingshan/kindle.git
+cd kindle
+just books-opds --dir ~/books --convert
 ```
 
-Pages/DNS notes are in [`repo/README.md`](repo/README.md).
+Put the folder on any web server your Kindle can reach, then add the address of
+its `opds.xml` in ksync. The [books guide](books/README.md) has the details,
+including how to turn saved [Readeck](https://readeck.org/) articles into
+Kindle books.
+
+## Get help
+
+For a problem with one app, open an issue in that app's repository. For the
+catalog or the book tools,
+[open an issue here](https://github.com/qingshan/kindle/issues).
+
+## For developers
+
+This repository holds the package catalog and tools that run on your computer.
+App source code is in the app repositories.
+
+- [Publish a package](repo/README.md) — catalog format, deployment, and domain setup.
+- [Test on a Kindle](docs/kindle-e2e.md) — the shared E2E CLI and release checks.
+
+Run `just` to list all commands.
 
 ## License
 

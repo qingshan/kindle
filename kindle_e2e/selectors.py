@@ -41,7 +41,7 @@ def _parts(value):
 
 
 def text_points(words, phrase, region=None):
-    """Return line-local phrase centers; region is fractional (left, top, right, bottom)."""
+    """Return centers of same-line phrase matches, optionally within a frame_region()."""
     wanted = _parts(phrase)
     if not wanted:
         raise ValueError("empty OCR phrase")
@@ -101,11 +101,12 @@ def token_points(words, token, region=None):
 
 
 def frame_region(png, left=0, top=0, right=1, bottom=1):
+    """Return (width, height, left, top, right, bottom); bounds are fractions of the frame."""
     return (*frame_size(png), left, top, right, bottom)
 
 
 def kpod_control(png, geometry, control):
-    """Locate a transport control from player chrome and read its selection mark."""
+    """Return a transport control's center and whether its selection mark is dark."""
     from PIL import Image
     image = Image.open(io.BytesIO(png)).convert("L")
     width, height = image.size
@@ -127,7 +128,7 @@ def kpod_upnext(png, geometry):
 
 
 def ksync_form_submit(png, cancel_point):
-    """Locate the inverted Add button beside the OCR-visible Cancel control."""
+    """Return the Add button's position, a fixed offset left of Cancel."""
     width, height = frame_size(png)
     if abs(width / height - REFERENCE_SIZE[0] / REFERENCE_SIZE[1]) > .02:
         raise AssertionError("unexpected framebuffer aspect ratio for form control")

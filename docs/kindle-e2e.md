@@ -2,18 +2,41 @@
 
 `kindle_e2e` is the host-side base for kmux, kpod, ksync, tailscale, and kfin.
 It owns SSH options, foreground launch, status polling, framebuffer PNGs, and
-XTEST gestures. Each app owns its status assertions and scenarios. The existing
-app runners remain the entry points for `just e2e` in their repositories.
+XTEST gestures. Each app owns its status assertions and scenarios, and its own
+runner stays the entry point for `just e2e` in its repository.
 
-From this repository:
+## Setup
+
+- **SSH:** live commands use passwordless `ssh kindle`. Override the host with
+  `KINDLE_E2E_HOST` or `--host`.
+- **Input binary:** touch and keyboard commands need a cross-compiled
+  `kindle_xinput`. It is discovered in the kmux, kpod, or tailscale build
+  directory, or set with `KINDLE_XINPUT_BINARY` or `--input-binary`. It is
+  copied to the Kindle's `/tmp` only when its checksum differs.
+- **OCR:** `click`, `text`, and `interact` need Tesseract. `interact` also
+  needs Pillow for kpod.
+- **App checkouts:** the CLI looks for `kmux`, `kpod`, `ksync`, `tailscale`,
+  and `sanfen/kindle` (kfin) beside this repository, then under `~/code`. Set
+  `KINDLE_CODE_ROOT` to use another parent directory.
+- **Host suites:** `test` needs each app's Node, Rust, and fixture
+  dependencies. It does not connect to the Kindle.
+
+## Commands
+
+`--host` and `--input-binary` go before the subcommand.
 
 ```sh
-python3 -m kindle_e2e test all
-python3 -m kindle_e2e test kmux
+# Host suites
+bin/kindle-browser test all
+bin/kindle-browser test kmux
+
+# Live gates
 bin/kindle-browser smoke all
 bin/kindle-browser smoke kfin --report target/e2e/kfin-smoke.json
 bin/kindle-browser interact all
 bin/kindle-browser interact kfin --report target/e2e/kfin-interactions.json
+
+# Drive one app
 bin/kindle-browser apps
 bin/kindle-browser open kfin
 bin/kindle-browser snapshot kfin
@@ -24,82 +47,89 @@ bin/kindle-browser tap kfin 1121 321
 bin/kindle-browser press kfin Escape
 bin/kindle-browser type kfin 'search text'
 bin/kindle-browser wait kfin state '"ready"' --timeout 30
-just e2e
-just device-gate
-just release-gate
 ```
 
-`click` requires Tesseract OCR and refuses ambiguous labels. `tap` takes
-framebuffer pixels. `snapshot` reports the foreground app and `status.json`;
-fields named like tokens, passwords, API keys, and drafts are redacted. The CLI never
-sends app daemon commands, so it cannot silently change app data. A scenario
-can call `Page.expect` to assert app-specific state after a real tap.
+- `click` finds its label by OCR and refuses ambiguous matches.
+- `tap` takes framebuffer pixels.
+- `snapshot` prints the foreground app and `status.json`. Fields named like
+  tokens, passwords, API keys, and drafts are redacted.
+- The CLI never sends app daemon commands. Gestures can still change app data,
+  just as a real tap would.
 
-`smoke` is the live, read-only device gate. For each selected app it opens the
-installed WAF, checks app-specific status fields, validates the 1264×1680 PNG,
-and verifies that foreground and screen-saver settings match the values seen
-before the run. It writes `target/e2e/device-smoke.json` by default, updating
-the report after each app so partial runs remain inspectable. The report stores
-field names, a framebuffer hash, timings, and pass/fail stage; it stores no
-status values or image pixels. It stops after a failure so a restoration
-problem does not carry into the next app.
-The app-specific tours remain responsible for checking visible controls and
-transitions; the smoke gate checks launch, state shape, capture, and cleanup.
+## Release gates
 
-`interact` is the live control gate. It makes one reversible gesture in each
-installed WAF, verifies the resulting view or status, restores the starting
-view, and checks that foreground and screen-saver settings return to their
-original values. The five checks are: kmux Settings and Diagnose, kpod Up Next
-and Explore, ksync empty Add catalog validation followed by Cancel, two
-Tailscale Refreshes, and kfin watchlist detail plus Settings diagnostics. They also
-compare the relevant session, queue, catalog, connection, or watchlist state
-before and after. The command stops at the first failure and writes
-`target/e2e/device-interactions.json` by default, including partial results.
-The report contains check names, timings, stages, and restoration results;
-it contains no screenshot pixels, OCR text, or status values. This gate uses
-Tesseract OCR for visible labels and Pillow for kpod control geometry. It
-requires the apps to be installed and Tailscale to be connected; ksync must
-be idle, and kfin needs a visible watchlist item for its detail check. The
-measured touch coordinates target a 1264×1680 Oasis framebuffer.
-OCR selectors locate text buttons, optionally in bounded screen regions, and reject
-ambiguous matches. Icon-only Settings and Home controls use named reference
-points scaled to the framebuffer size; a different aspect ratio is rejected
-until those points are recalibrated. Kpod's Up Next button is measured from the
-player chrome on each capture.
+| Recipe | Runs | Needs a Kindle |
+|---|---|---|
+| `just e2e` | shared unit tests and all five app host suites | no |
+| `just device-gate` | `smoke all`, then `interact all` | yes |
+| `just release-gate` | `just e2e`, then `just device-gate` | yes |
 
-The live commands use passwordless `ssh kindle`; set `KINDLE_E2E_HOST` or pass
-`--host`. Touch and keyboard commands need a cross-compiled `kindle_xinput`
-binary, discovered in the sibling app build directories or supplied with
-`KINDLE_XINPUT_BINARY` / `--input-binary`. The binary is copied to `/tmp` only
-when its checksum differs. Host suites need their existing Node, Rust, and
-fixture dependencies; `test` itself does not connect to the Kindle.
-For an installed CLI outside this checkout, set `KINDLE_CODE_ROOT` to the
-directory containing the five sibling app repositories.
+Run `just release-gate` before sideloading a release, then check both JSON
+reports for five successful apps and a restored foreground and screen-saver
+setting.
 
-To add an app scenario, use `Device(app)` and `Page(device)` for the shared
-transport, then assert the app's own status fields. Wrap live work in
-`KindleFixture(device)`: it records the screen-saver setting and foreground
-app before changing either, then restores them even when an assertion fails.
-It recognizes the Library and the five app IDs. If an unrelated app is open,
-it refuses to start rather than leaving that app without a restoration path.
-Use `fixture.preserve_file("/absolute/path")` before changing a temporary
-device file, and `fixture.callback(fn, ...)` for app-specific configuration or
-host fixture cleanup. Both existing files and files created by the test are
-restored appropriately. For a scenario that intentionally keeps its app open,
-pass `restore_foreground=False`.
+GitHub Actions runs only the shared unit tests, on changes to this package.
+The live gates stay local because CI has no connected Kindle or private proxy
+host.
 
-Real device tours should verify state before saving a screenshot and avoid
+Both live gates stop at the first failure, so a restoration problem does not
+carry into the next app. They update the report after each app, so a partial
+run can still be diagnosed. Reports hold check or field names, timings, the
+failed stage, and foreground and screen-saver values. They never hold status
+values, OCR text, or image pixels.
+
+### `smoke`
+
+Checks launch, state shape, capture, and cleanup without touching app
+controls. For each app it opens the installed WAF, checks app-specific status
+fields, validates the 1264×1680 PNG, and verifies that foreground and
+screen-saver settings match their starting values. The report also holds a
+framebuffer hash.
+
+Default report: `target/e2e/device-smoke.json`.
+
+### `interact`
+
+Runs a short reversible sequence of taps in each app, verifies the resulting
+view or status, and restores the starting view. It also compares the relevant
+app state before and after.
+
+| App | Check | State that must not change | Precondition |
+|---|---|---|---|
+| kmux | Settings, Diagnose | session, draft, proxy URL | |
+| kpod | Up Next, Explore | queue, compact preference | |
+| ksync | empty Add catalog form is rejected, then Cancel | catalogs | sync is idle |
+| tailscale | Refresh twice | connection | already connected |
+| kfin | watchlist detail, Settings diagnostics | watchlist, key presence | a visible watchlist item |
+
+Default report: `target/e2e/device-interactions.json`.
+
+Controls are located in three ways:
+
+- **Text buttons** use OCR, sometimes within a bounded screen region.
+  Ambiguous matches are rejected.
+- **Icon-only controls** (kmux Settings, kfin Settings and Home) use points
+  measured on the 1264×1680 Oasis framebuffer and scaled to the actual size.
+  A different aspect ratio is rejected until they are recalibrated.
+- **kpod transport buttons** are measured from the player chrome on each
+  capture.
+
+## Writing app scenarios
+
+Use `Device(app)` and `Page(device)` for the shared transport, then assert the
+app's own status fields with `Page.expect`.
+
+Wrap live work in `KindleFixture(device)`. It records the screen-saver setting
+and foreground app before changing either, and restores them even when an
+assertion fails.
+
+- It recognizes the Library and the five app IDs. If any other app is open it
+  refuses to start, because it could not restore that app.
+- Pass `restore_foreground=False` for a scenario that intentionally leaves its
+  app open.
+- Call `fixture.preserve_file("/absolute/path")` before changing a device
+  file. An existing file is restored; one created by the test is removed.
+- Register other cleanup with `fixture.callback(fn, ...)`.
+
+Device tours should verify state before saving a screenshot, and avoid
 controls that change the owner's data or SSH route.
-
-## Gates
-
-The shared base unit suite runs automatically on changes to this package in
-GitHub Actions. App repositories with CI run their own host tests; kmux now
-has a host Rust/WAF workflow. On a
-development host with all five sibling repositories and their fixture
-dependencies, `just e2e` runs the shared tests and all app host suites. Before
-sideloading a release, run `just release-gate`: it requires the host suites,
-then `smoke all` and `interact all` against the installed device. The live
-gate is kept local because CI has no connected Kindle or private proxy host.
-Check both JSON reports for five successful apps and a restored foreground
-and screen-saver setting. A stopped run leaves a partial report for diagnosis.

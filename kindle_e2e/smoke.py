@@ -88,8 +88,8 @@ def run_smoke(apps, report_path, host=None, device_factory=Device):
         except BaseException as caught:
             error = caught
             result["failed_at"] = stage
+            # Record only the type: exception text may contain secrets.
             result["error_type"] = type(caught).__name__
-            # Never serialize an exception or status value: they may contain secrets.
             try:
                 result["foreground_after"] = device.active_app()
                 result["screen_saver_after"] = _power(device)

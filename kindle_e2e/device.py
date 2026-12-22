@@ -21,7 +21,10 @@ SSH_OPTIONS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15",
 
 
 def wait_for(read, predicate, label="state", timeout=30, interval=.5):
-    """Poll observable state and report the last value on failure."""
+    """Poll read() until predicate accepts its value, then return that value.
+
+    The timeout error names only the label: values may contain secrets.
+    """
     deadline = time.monotonic() + timeout
     last = None
     while True:
@@ -140,7 +143,7 @@ class Device:
 
 
 class Page:
-    """Small agent-browser-like page facade for app-specific E2E assertions."""
+    """Page-style facade over Device for app-specific E2E assertions."""
 
     def __init__(self, device):
         self.device = device

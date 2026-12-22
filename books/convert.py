@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 KINDLE_NATIVE_EXTS = {".azw", ".azw3", ".mobi", ".pdf", ".txt"}
-# Formats Calibre can turn into AZW3. Anything else in the tree is not an ebook.
+# Formats to convert with Calibre. --dir ignores anything not listed here.
 CONVERT_EXTS = {
     ".epub", ".html", ".htm", ".fb2", ".doc", ".docx", ".rtf", ".odt",
     ".djvu", ".cbz", ".cbr", ".lit", ".pdb", ".chm", ".lrf", ".prc",
@@ -50,7 +50,10 @@ def convert_to_azw3(
     dry_run: bool = False,
     extra_args: list[str] | None = None,
 ) -> bool:
-    """Convert src to dst (.azw3). Returns True if a file was written."""
+    """Convert src to dst (.azw3), or copy it if already Kindle-native.
+
+    Returns True if a file was written, or would be in a dry run.
+    """
     src = src.resolve()
     dst = dst.resolve()
     if dst.exists() and not force:
@@ -83,7 +86,10 @@ def convert_to_azw3(
 
 
 def convert_tree(root: Path, *, force: bool = False, dry_run: bool = False) -> tuple[int, int]:
-    """Convert every non-native ebook under root to a sibling .azw3."""
+    """Convert every CONVERT_EXTS file under root to a sibling .azw3.
+
+    Returns (converted, skipped) file counts.
+    """
     converted = 0
     skipped = 0
     for path in sorted(root.rglob("*")):
@@ -107,7 +113,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", type=Path, help="source file to convert")
     ap.add_argument("--dst", type=Path, help="output .azw3 (default: --src with .azw3 suffix)")
-    ap.add_argument("--dir", type=Path, help="convert every non-native file under this directory")
+    ap.add_argument("--dir", type=Path, help="convert every non-native ebook under this directory")
     ap.add_argument("--title", help="ebook title (passed to ebook-convert)")
     ap.add_argument("--authors", help="ebook authors (passed to ebook-convert)")
     ap.add_argument("--force", action="store_true", help="overwrite existing .azw3 files")

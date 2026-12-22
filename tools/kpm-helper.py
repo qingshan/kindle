@@ -2,10 +2,10 @@
 # The contents of this file are licensed under the `CC0` license.
 #
 # Vendored from https://github.com/KindleModding/KPM/blob/main/kpm-helper.py
-# with small compatibility fixes so it runs on Python 3.9+: same-quote
-# nesting inside f-strings (see `pack()`) requires Python 3.12, and
-# `X | None` type hints are evaluated eagerly without the __future__ import
-# below, which requires Python 3.10 on unpatched versions of this script.
+# with two changes so it runs on Python 3.9+:
+#   - `from __future__ import annotations`, since evaluating `X | None` type
+#     hints needs 3.10.
+#   - no same-quote nesting inside f-strings (see `pack()`), which needs 3.12.
 ###
 
 from __future__ import annotations
@@ -237,9 +237,7 @@ class Package:
 
     def pack(self, output_path: str, compression: int = 5):
         self.write_manifest()
-        # NOTE: the nested-quote f-strings below were rewritten (compared to
-        # upstream KindleModding/KPM) to stay compatible with Python < 3.12,
-        # which does not support same-quote nesting inside f-strings (PEP 701).
+        # Differs from upstream: same-quote f-string nesting needs Python 3.12.
         platforms_str = "-".join(
             self.supported_platforms if self.supported_platforms else ["kindleany"]
         )
